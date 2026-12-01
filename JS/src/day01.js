@@ -22,5 +22,5 @@ const sortedDescending = (map) =>
 
 // Returns the product of the first three keys in a map
 function productOfFirstThreeIds(sortedCounts) {
-  return [...sortedCounts.keys()].slice(0, 3).reduce(product, 1);
+  return [...sortedCounts.keys()].slice(0, 3).map(Number).reduce(product, 1);
 }
