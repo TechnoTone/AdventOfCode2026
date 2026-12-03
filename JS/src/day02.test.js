@@ -1,14 +1,14 @@
 const { test } = require("@jest/globals");
 const { part1, part2 } = require("./day02");
 const Input = require("./input");
-const EXAMPLE_INPUT_1A = 'obbvb';
-const EXAMPLE_INPUT_1B = 'roygbv';
-const EXAMPLE_INPUT_1C = 'vbgyor';
-const EXAMPLE_INPUT_1D = 'vvvvvv';
-const EXAMPLE_INPUT_2A = 'rybryb';
-const EXAMPLE_INPUT_2B = 'vrvbvg';
-const EXAMPLE_INPUT_2C = 'groovyyoyo';
-const EXAMPLE_INPUT_2D = 'roygbvroygbvroygbv';
+const EXAMPLE_INPUT_1A = "obbvb";
+const EXAMPLE_INPUT_1B = "roygbv";
+const EXAMPLE_INPUT_1C = "vbgyor";
+const EXAMPLE_INPUT_1D = "vvvvvv";
+const EXAMPLE_INPUT_2A = "rybryb";
+const EXAMPLE_INPUT_2B = "vrvbvg";
+const EXAMPLE_INPUT_2C = "groovyyoyo";
+const EXAMPLE_INPUT_2D = "roygbvroygbvroygbv";
 
 test("Part 1 Examples", () => {
   expect(part1(EXAMPLE_INPUT_1A)).toBe(16);

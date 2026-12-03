@@ -1,5 +1,4 @@
 module.exports.part1 = (input) => countSquares(parseMap(input));
-
 module.exports.part2 = (input) => countRotatedSquares(parseMap(input));
 
 // Parses the input into a Map of tree locations
