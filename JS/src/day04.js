@@ -1,7 +1,6 @@
 const { sum } = require("./utils");
 
 module.exports.part1 = (input) => input.map(getFewestInstructions).reduce(sum);
-
 module.exports.part2 = (input) => getFewestInstructions(input.join(""));
 
 const getFewestInstructions = (line) => {
