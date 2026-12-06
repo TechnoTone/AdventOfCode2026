@@ -1,6 +1,7 @@
 const { sum } = require("./utils");
 
 module.exports.part1 = (input) => {
+  //TODO rewrite using tree search strategy from part 2
   const buttons = parseButtons(input);
   const combos = combinations(buttons, 1)
     .concat(combinations(buttons, 2))
