@@ -1,16 +1,23 @@
 const { sum } = require("./utils");
 
 module.exports.part1 = (input) => {
-  //TODO rewrite using tree search strategy from part 2
   const buttons = parseButtons(input);
-  const combos = combinations(buttons, 1)
-    .concat(combinations(buttons, 2))
-    .concat(combinations(buttons, 3));
+  const queue = [{ value: 0, buttonCount: 0 }];
+  const results = new Set();
 
-  const results = combos.reduce((results, combo) => {
-    results.add(evaluateButtons(combo));
-    return results;
-  }, new Set());
+  while (queue.length > 0) {
+    const next = queue.shift();
+    if (results.has(next.value)) continue;
+    results.add(next.value);
+    if (next.buttonCount === 3) continue;
+
+    queue.push(
+      ...buttons.map((b) => ({
+        value: evaluate(b, next.value),
+        buttonCount: next.buttonCount + 1,
+      })),
+    );
+  }
 
   return [...results].reduce(sum);
 };
@@ -32,14 +39,6 @@ module.exports.part2 = (input) => {
 
 const parseButtons = (input) =>
   [...input.matchAll(/\[(\S*)\]/g)].map(([, x]) => x);
-
-const combinations = (arr, size) => {
-  if (size === 1) {
-    return arr.map((x) => [x]);
-  }
-  const next = combinations(arr, size - 1);
-  return arr.flatMap((x) => next.map((xs) => [x, ...xs]));
-};
 
 const evaluateButtons = (buttons) => {
   let value = 0;
