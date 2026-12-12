@@ -149,7 +149,7 @@ const filterForEdge = (connections) =>
 
 const getEntireEdge = (connections) => {
   const candidates = new Map(filterForEdge(connections));
-  let current = [...candidates].find(([, v]) => v.length == 2)[0];
+  let current = [...candidates].find(([, v]) => v.length === 2)[0];
   const edge = new Set([current]);
 
   while (true) {

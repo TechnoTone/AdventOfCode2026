@@ -24,7 +24,7 @@ const countSquares = (treeLocations) => {
 
   for (const [, [x1, y1]] of treeLocations) {
     for (const [, [x2, y2]] of treeLocations) {
-      if (x2 > x1 && y2 == y1) {
+      if (x2 > x1 && y2 === y1) {
         const size = x2 - x1;
         if (
           treeLocations.has(`${x1},${y1 + size}`) &&

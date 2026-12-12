@@ -50,8 +50,8 @@ const evaluateButtons = (buttons) => {
 
 const evaluate = (button, currentValue) => {
   let result;
-  if (button == "bksp") result = Math.floor(currentValue / 10);
-  else if (button == "oct") {
+  if (button === "bksp") result = Math.floor(currentValue / 10);
+  else if (button === "oct") {
     result = Number(currentValue.toString(8));
   } else if (button.includes("->")) {
     const a = button.slice(0, 1);
