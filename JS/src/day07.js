@@ -37,7 +37,7 @@ module.exports.part2 = (input) => {
         linearSystem.addEquation({ [loc]: 1 }, [x, y]);
         break;
       case "between":
-        linearSystem.addEquation({ [loc]: 2, [a]: -1, [b]: -1 }[(0, 0)]);
+        linearSystem.addEquation({ [loc]: 2, [a]: -1, [b]: -1 }, [0, 0]);
         break;
       case "from":
         linearSystem.addEquation({ [loc]: 1, [a]: -1 }, [dx, dy]);
