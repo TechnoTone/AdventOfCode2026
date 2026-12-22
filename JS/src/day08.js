@@ -22,12 +22,13 @@ const password = ({ seed, start, length }) => {
   const seedLen = seed.length;
 
   const read = (p) => {
-    if (p >= seedLen) {
+    while (p >= seedLen) {
       const l = p - seedLen;
       const step = Math.floor((Math.sqrt(1 + l * 8) - 1) / 2);
       const offset = l - (step * (step + 1)) / 2;
-      return read(2 * step - offset);
-    } else return seed[p];
+      p = 2 * step - offset;
+    }
+    return seed[p];
   };
 
   for (let pos = startPos; pos < endPos; pos++) {

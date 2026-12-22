@@ -4,19 +4,20 @@ module.exports.part1 = (input) => {
   const buttons = parseButtons(input);
   const queue = [{ value: 0, buttonCount: 0 }];
   const results = new Set();
+  let queueIndex = 0;
 
-  while (queue.length > 0) {
-    const next = queue.shift();
+  while (queueIndex < queue.length) {
+    const next = queue[queueIndex++];
     if (results.has(next.value)) continue;
     results.add(next.value);
     if (next.buttonCount === 3) continue;
 
-    queue.push(
-      ...buttons.map((b) => ({
-        value: evaluate(b, next.value),
+    for (const button of buttons) {
+      queue.push({
+        value: evaluate(button, next.value),
         buttonCount: next.buttonCount + 1,
-      })),
-    );
+      });
+    }
   }
 
   return [...results].reduce(sum);
@@ -26,13 +27,14 @@ module.exports.part2 = (input) => {
   const buttons = parseButtons(input);
   const queue = [0];
   const results = new Set();
+  let queueIndex = 0;
 
-  while (queue.length > 0) {
-    const next = queue.shift();
+  while (queueIndex < queue.length) {
+    const next = queue[queueIndex++];
     if (results.has(next)) continue;
     results.add(next);
 
-    queue.push(...buttons.map((b) => evaluate(b, next)));
+    for (const button of buttons) queue.push(evaluate(button, next));
   }
   return [...results].reduce(sum);
 };

@@ -5,31 +5,23 @@ module.exports.part2 = (input) => getFewestInstructions(input.join(""));
 
 const getFewestInstructions = (line) => {
   for (let sequenceSize = 1; sequenceSize <= line.length; sequenceSize++) {
-    // Split the line into sequences of the given size
-    const sequences = getSequences(line, sequenceSize);
-
-    if (
-      // Check if all sequences have the same colour in each position, ignoring "?"
-      new Array(sequenceSize)
-        .fill(null)
-        .map((_, index) =>
-          sequences
-            // Get the colour at the current index for each sequence
-            .map((sequence) => sequence[index])
-            // Filter out "?" and empty values
-            .filter((colour) => colour && colour !== "?"),
-        )
-        // Confirm that all sequences have no more than 1 colour
-        .every((colours) => new Set(colours).size <= 1)
-    ) {
-      return sequenceSize;
+    let valid = true;
+    for (let index = 0; index < sequenceSize && valid; index++) {
+      let colour;
+      for (
+        let sequenceStart = index;
+        sequenceStart < line.length;
+        sequenceStart += sequenceSize
+      ) {
+        const current = line[sequenceStart];
+        if (current === undefined || current === "?") continue;
+        if (colour && colour !== current) {
+          valid = false;
+          break;
+        }
+        colour = current;
+      }
     }
+    if (valid) return sequenceSize;
   }
 };
-
-const getSequences = (line, sequenceSize) =>
-  new Array(Math.ceil(line.length / sequenceSize))
-    .fill(null)
-    .map((_, index) =>
-      line.slice(index * sequenceSize, (index + 1) * sequenceSize),
-    );

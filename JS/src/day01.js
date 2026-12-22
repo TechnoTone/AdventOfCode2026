@@ -1,9 +1,9 @@
 const { product } = require("./utils");
 
 module.exports.part1 = (input) =>
-  productOfFirstThreeIds(sortedDescending(idCounts(input)));
+  productOfFirstThreeIds(idCounts(input), (a, b) => b[1] - a[1]);
 module.exports.part2 = (input) =>
-  productOfFirstThreeIds(sortedAscending(idCounts(input)));
+  productOfFirstThreeIds(idCounts(input), (a, b) => a[1] - b[1]);
 
 // Returns a map of the counts of each ID in the input
 const idCounts = (input) =>
@@ -12,14 +12,14 @@ const idCounts = (input) =>
     return counts;
   }, new Map());
 
-// Sorts a map by its values in ascending order and returns a new map
-const sortedAscending = (map) =>
-  new Map([...map.entries()].sort((a, b) => a[1] - b[1]));
-
-// Sorts a map by its values in descending order and returns a new map
-const sortedDescending = (map) =>
-  new Map([...map.entries()].sort((a, b) => b[1] - a[1]));
-
-// Returns the product of the first three keys in a map
-const productOfFirstThreeIds = (sortedCounts) =>
-  [...sortedCounts.keys()].slice(0, 3).map(Number).reduce(product, 1);
+// Keeps only the three most extreme counts while traversing the map.
+const productOfFirstThreeIds = (counts, compare) => {
+  const top = [];
+  for (const entry of counts) {
+    let index = top.length;
+    while (index > 0 && compare(entry, top[index - 1]) < 0) index--;
+    top.splice(index, 0, entry);
+    if (top.length > 3) top.pop();
+  }
+  return top.map(([id]) => Number(id)).reduce(product, 1);
+};

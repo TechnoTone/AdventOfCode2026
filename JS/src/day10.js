@@ -2,8 +2,10 @@ const { MinHeap, product, sum } = require("./utils.js");
 
 module.exports.part1 = (input) =>
   parse(input)
-    .map(({ steps, robots }) =>
-      robots.map((robot) => steps.get(key(...robot))).reduce(sum),
+    .map(({ steps, robots, width }) =>
+      robots
+        .map(([x, y]) => steps.get(key(x, y, width)))
+        .reduce(sum),
     )
     .reduce(product, 1);
 
@@ -19,6 +21,7 @@ const parse = (input) => {
 };
 
 const parseRegion = (input) => {
+  const width = input[0].length;
   const paths = new Set();
   const robots = [];
   const steps = new Map();
@@ -27,23 +30,24 @@ const parseRegion = (input) => {
     row.forEach((c, x) => {
       switch (c) {
         case ".":
-          paths.add(key(x, y));
+          paths.add(key(x, y, width));
           break;
         case "S":
           queue.push({ x, y, s: 0 });
-          paths.add(key(x, y));
+          paths.add(key(x, y, width));
           break;
         case "@":
           robots.push([x, y]);
-          paths.add(key(x, y));
+          paths.add(key(x, y, width));
           break;
       }
     }),
   );
 
-  while (queue.length) {
-    const { x, y, s } = queue.shift();
-    const k = key(x, y);
+  let queueIndex = 0;
+  while (queueIndex < queue.length) {
+    const { x, y, s } = queue[queueIndex++];
+    const k = key(x, y, width);
     if (paths.has(k)) {
       paths.delete(k);
       steps.set(k, s);
@@ -56,25 +60,29 @@ const parseRegion = (input) => {
     }
   }
 
-  return { robots, steps };
+  return { robots, steps, width };
 };
 
-const key = (x, y) => `${x},${y}`;
+const key = (x, y, width) => y * width + x;
 
-const broadcastStepCount = ({ robots, steps }) => {
-  const directions = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ];
+const directions = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
 
+const broadcastStepCount = ({ robots, steps, width }) => {
   const stateKey = (positions) =>
-    positions.map((position) => key(...position)).join("|");
+    positions.map(([x, y]) => key(x, y, width)).join(",");
 
-  const heuristic = (positions, stepsTaken) =>
-    Math.max(...positions.map((position) => steps.get(key(...position)))) +
-    stepsTaken;
+  const heuristic = (positions, stepsTaken) => {
+    let maximum = 0;
+    for (const [x, y] of positions) {
+      maximum = Math.max(maximum, steps.get(key(x, y, width)));
+    }
+    return maximum + stepsTaken;
+  };
 
   const heap = new MinHeap((x) => x.h);
   const shortest = new Map([[stateKey(robots), 0]]);
@@ -87,20 +95,28 @@ const broadcastStepCount = ({ robots, steps }) => {
     if (stepsTaken !== shortest.get(currentKey)) {
       continue;
     }
-    if (positions.every((position) => steps.get(key(...position)) === 0)) {
+    if (
+      positions.every(
+        ([x, y]) => steps.get(key(x, y, width)) === 0,
+      )
+    ) {
       return stepsTaken;
     }
 
     for (const [dx, dy] of directions) {
       let changed = false;
-      const next = positions.map(([x, y]) => {
-        const nextPosition = [x + dx, y + dy];
-        if (steps.has(key(...nextPosition))) {
+      const next = new Array(positions.length);
+      for (let i = 0; i < positions.length; i++) {
+        const [x, y] = positions[i];
+        const nextX = x + dx;
+        const nextY = y + dy;
+        if (steps.has(key(nextX, nextY, width))) {
           changed = true;
-          return nextPosition;
+          next[i] = [nextX, nextY];
+        } else {
+          next[i] = positions[i];
         }
-        return [x, y];
-      });
+      }
 
       if (!changed) {
         continue;

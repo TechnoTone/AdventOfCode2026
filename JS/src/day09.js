@@ -32,21 +32,21 @@ const TIME = {
   J: 13,
 };
 
-const [NORTH, SOUTH, WEST, EAST] = ["NORTH", "SOUTH", "WEST", "EAST"];
-const DIRECTIONS = [NORTH, SOUTH, WEST, EAST];
-const DX = { NORTH: 0, SOUTH: 0, WEST: -1, EAST: 1 };
-const DY = { NORTH: -1, SOUTH: 1, WEST: 0, EAST: 0 };
-const CONNECTED = { NORTH: "|F7", SOUTH: "|LJ", WEST: "-FL", EAST: "-7J" };
-const BLOCKED = { NORTH: "#-LJ", SOUTH: "#-F7", WEST: "#|7J", EAST: "#|FL" };
-
-const CONNECTIONS = [
-  ["F", [EAST, SOUTH]],
-  ["7", [WEST, SOUTH]],
-  ["L", [NORTH, EAST]],
-  ["J", [WEST, NORTH]],
-  ["-", [WEST, EAST]],
-  ["|", [NORTH, SOUTH]],
+const DIRECTIONS = [
+  { dx: 0, dy: -1, connected: "|F7", blocked: "#-LJ", bit: 1 },
+  { dx: 0, dy: 1, connected: "|LJ", blocked: "#-F7", bit: 2 },
+  { dx: -1, dy: 0, connected: "-FL", blocked: "#|7J", bit: 4 },
+  { dx: 1, dy: 0, connected: "-7J", blocked: "#|FL", bit: 8 },
 ];
+
+const CONNECTIONS = new Map([
+  [10, "F"],
+  [6, "7"],
+  [9, "L"],
+  [5, "J"],
+  [12, "-"],
+  [3, "|"],
+]);
 
 const repair = (board, part2) => {
   const read = (x, y) =>
@@ -54,7 +54,8 @@ const repair = (board, part2) => {
       ? "#"
       : board[y]?.[x];
 
-  const key = (x, y) => `${x},${y}`;
+  const width = board[0].length;
+  const key = (x, y) => y * width + x;
   const traceToEnd = (x, y, fromX, fromY) => {
     const visited = new Set();
     visited.add(key(fromX, fromY));
@@ -117,68 +118,71 @@ const repair = (board, part2) => {
         const loc = row[x];
         if (loc != ".") continue;
 
-        const neighbours = DIRECTIONS.map((d) => {
-          const nx = x + DX[d];
-          const ny = y + DY[d];
-          const loc = read(nx, ny);
-          return [
-            d,
-            {
-              x: nx,
-              y: ny,
-              value: loc,
-              open: loc === ".",
-              connected: CONNECTED[d].includes(loc),
-              blocked: BLOCKED[d].includes(loc),
-            },
-          ];
-        });
-        const neighboursMap = new Map(neighbours);
+        const neighbours = [];
+        let openCount = 0;
+        let connectedCount = 0;
+        let blockedCount = 0;
+        let connectedMask = 0;
+        let blockedMask = 0;
 
-        const openCount = neighbours.filter(([_, { open }]) => open).length;
-        const connectedCount = neighbours.filter(
-          ([_, { connected }]) => connected,
-        ).length;
-        let blockedCount = neighbours.filter(
-          ([_, { blocked }]) => blocked,
-        ).length;
+        for (const direction of DIRECTIONS) {
+          const nx = x + direction.dx;
+          const ny = y + direction.dy;
+          const loc = read(nx, ny);
+          const open = loc === ".";
+          const connected = direction.connected.includes(loc);
+          const blocked = direction.blocked.includes(loc);
+          neighbours.push({ x: nx, y: ny, open, connected, blocked });
+          if (open) openCount++;
+          if (connected) {
+            connectedCount++;
+            connectedMask |= direction.bit;
+          }
+          if (blocked) {
+            blockedCount++;
+            blockedMask |= direction.bit;
+          }
+        }
 
         if (part2) {
           if (openCount === 2 && connectedCount === 1 && blockedCount === 1) {
-            neighbours.forEach(([, n]) => {
-              if (n.connected) {
-                const [endX, endY] = traceToEnd(n.x, n.y, x, y);
-                neighbours
-                  .filter(([, { x, y }]) => x === endX && y === endY)
-                  .forEach(([, n2]) => {
-                    n2.open = false;
-                    n2.blocked = true;
+            for (const neighbour of neighbours) {
+              if (neighbour.connected) {
+                const [endX, endY] = traceToEnd(
+                  neighbour.x,
+                  neighbour.y,
+                  x,
+                  y,
+                );
+                for (const candidate of neighbours) {
+                  if (candidate.x === endX && candidate.y === endY) {
+                    candidate.open = false;
+                    candidate.blocked = true;
                     blockedCount++;
-                  });
+                  }
+                }
               }
-            });
+            }
           }
         }
 
         if (connectedCount === 2) {
-          if (
-            [...CONNECTIONS].filter(([, ds]) =>
-              ds.every((d) => neighboursMap.get(d).connected),
-            ).length === 1
-          ) {
-            board[y][x] = [...CONNECTIONS].filter(([, ds]) =>
-              ds.every((d) => neighboursMap.get(d).connected),
-            )[0][0];
+          const shape = CONNECTIONS.get(connectedMask);
+          if (shape) {
+            board[y][x] = shape;
             changed = true;
           }
         }
 
         if (blockedCount === 2) {
-          const possibilities = [...CONNECTIONS].filter(([, ds]) =>
-            ds.every((d) => !neighboursMap.get(d).blocked),
-          );
-          if (possibilities.length === 1) {
-            board[y][x] = possibilities[0][0];
+          blockedMask = 0;
+          for (let i = 0; i < neighbours.length; i++) {
+            if (neighbours[i].blocked) blockedMask |= DIRECTIONS[i].bit;
+          }
+          const unblockedMask = 15 & ~blockedMask;
+          const shape = CONNECTIONS.get(unblockedMask);
+          if (shape) {
+            board[y][x] = shape;
             changed = true;
           }
         }

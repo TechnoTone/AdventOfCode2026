@@ -1,5 +1,3 @@
-const { memoize } = require("./utils");
-
 module.exports.part1 = (input, recursions) =>
   traverse(parseRooms(input), "T", recursions, "w", "e");
 
@@ -28,24 +26,32 @@ const getPaths = (mundaneSchematic) => {
   }));
   const locations = new Map();
 
-  while (queue.length) {
-    const { x, y, entrance, distance } = queue.shift();
+  let queueIndex = 0;
+  while (queueIndex < queue.length) {
+    const { x, y, entrance, distance } = queue[queueIndex++];
+    const locationKey = key(x, y);
+    let location = locations.get(locationKey);
+    if (!location) {
+      location = new Map();
+      locations.set(locationKey, location);
+    }
+    location.set(entrance, distance);
 
-    locations.set(
-      key(x, y),
-      (locations.get(key(x, y)) || new Map()).set(entrance, distance),
-    );
-
-    directions
-      .map(([dx, dy]) => [x + dx, y + dy])
-      .filter(
-        ([newX, newY]) =>
-          mundaneSchematic[newY]?.[newX] === "." &&
-          !locations.get(key(newX, newY))?.has(entrance),
-      )
-      .forEach(([newX, newY]) => {
-        queue.push({ x: newX, y: newY, entrance, distance: distance + 1 });
-      });
+    for (const [dx, dy] of directions) {
+      const newX = x + dx;
+      const newY = y + dy;
+      if (
+        mundaneSchematic[newY]?.[newX] === "." &&
+        !locations.get(key(newX, newY))?.has(entrance)
+      ) {
+        queue.push({
+          x: newX,
+          y: newY,
+          entrance,
+          distance: distance + 1,
+        });
+      }
+    }
   }
 
   return new Map(
@@ -61,22 +67,26 @@ const getPaths = (mundaneSchematic) => {
 const traverse = (rooms, roomId, recursions, startDir, endDir) => {
   const max = rooms.get(roomId).recursiveSchematic.length - 1;
   const mid = max / 2;
+  const recursiveEntrances = new Map([
+    ["n", [mid, 0]],
+    ["s", [mid, max]],
+    ["w", [0, mid]],
+    ["e", [max, mid]],
+  ]);
+  const cache = new Map();
 
-  const t = memoize((roomId, recursions, startDir, endDir) => {
+  const t = (roomId, recursions, startDir, endDir) => {
+    const cacheKey = `${roomId}|${recursions}|${startDir}|${endDir}`;
+    if (cache.has(cacheKey)) return cache.get(cacheKey);
+
+    let result;
     if (recursions === 0) {
-      return rooms.get(roomId).paths.get(startDir).get(endDir);
+      result = rooms.get(roomId).paths.get(startDir).get(endDir);
     } else {
       const roomSchematic = rooms.get(roomId).recursiveSchematic;
 
-      const entrances = new Map([
-        ["n", [mid, 0]],
-        ["s", [mid, max]],
-        ["w", [0, mid]],
-        ["e", [max, mid]],
-      ]);
-
-      const [startX, startY] = entrances.get(startDir);
-      const [endX, endY] = entrances.get(endDir);
+      const [startX, startY] = recursiveEntrances.get(startDir);
+      const [endX, endY] = recursiveEntrances.get(endDir);
 
       const queue = [
         {
@@ -84,39 +94,51 @@ const traverse = (rooms, roomId, recursions, startDir, endDir) => {
           y: startY,
           entrance: startDir,
           distance: 0,
-          route: "",
         },
       ];
       const breadcrumbs = new Set();
+      let queueIndex = 0;
+      result = Infinity;
 
-      while (queue.length) {
-        const { x, y, entrance, distance, route } = queue.shift();
+      while (queueIndex < queue.length) {
+        const { x, y, entrance, distance } = queue[queueIndex++];
 
         const k = key(x, y);
         if (breadcrumbs.has(k)) continue;
         breadcrumbs.add(k);
 
-        const roomId = roomSchematic[y][x];
-
-        const options = directions
-          .map(([dx, dy, toDir, fromDir]) => [x + dx, y + dy, toDir, fromDir])
-          .filter(([, , toDir]) => toDir !== entrance);
-
-        if (x === endX && y === endY) {
-          const matchingExit = options.find(([, , toDir]) => toDir === endDir);
-          if (matchingExit) {
-            const nextDistance = t(
-              roomId,
-              recursions - 1,
-              entrance,
-              matchingExit[2],
-            );
-            return distance + nextDistance;
+        const cellRoomId = roomSchematic[y][x];
+        const options = [];
+        for (const [dx, dy, toDir, fromDir] of directions) {
+          if (toDir !== entrance) {
+            options.push([x + dx, y + dy, toDir, fromDir]);
           }
         }
 
-        options.forEach(([nextX, nextY, toDir, fromDir]) => {
-          const nextDistance = t(roomId, recursions - 1, entrance, toDir);
+        if (x === endX && y === endY) {
+          const matchingExit = options.find(
+            ([, , toDir]) => toDir === endDir,
+          );
+          if (matchingExit) {
+            result =
+              distance +
+              t(
+                cellRoomId,
+                recursions - 1,
+                entrance,
+                matchingExit[2],
+              );
+            break;
+          }
+        }
+
+        for (const [nextX, nextY, toDir, fromDir] of options) {
+          const nextDistance = t(
+            cellRoomId,
+            recursions - 1,
+            entrance,
+            toDir,
+          );
           if (
             nextDistance !== Infinity &&
             nextDistance !== undefined &&
@@ -124,19 +146,21 @@ const traverse = (rooms, roomId, recursions, startDir, endDir) => {
             nextY >= 0 &&
             nextX <= max &&
             nextY <= max
-          )
+          ) {
             queue.push({
               x: nextX,
               y: nextY,
               entrance: fromDir,
               distance: distance + nextDistance,
-              route: route + toDir,
             });
-        });
+          }
+        }
       }
-      return Infinity;
     }
-  });
+
+    cache.set(cacheKey, result);
+    return result;
+  };
 
   return t(roomId, recursions, startDir, endDir) - 1;
 };

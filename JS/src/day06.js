@@ -110,8 +110,10 @@ const parseConnections = (input) =>
     const a = Number(aStr);
     list.split(",").forEach((bStr) => {
       const b = Number(bStr);
-      connections.set(a, (connections.get(a) || []).concat([b]));
-      connections.set(b, (connections.get(b) || []).concat([a]));
+      if (!connections.has(a)) connections.set(a, []);
+      if (!connections.has(b)) connections.set(b, []);
+      connections.get(a).push(b);
+      connections.get(b).push(a);
     });
     return connections;
   }, new Map());
@@ -129,14 +131,15 @@ const middle = (connections) => {
     edges.forEach(([k]) => visited.add(k));
     // find the next candidates to test
     // - anything adjacent that hasn't already been visited
-    const valid = edges.flatMap(([, candidates]) =>
-      candidates.filter((c) => !visited.has(c)),
-    );
-    // reduce to distinct values
-    const unique = [...new Set(valid)];
+    const unique = new Set();
+    for (const [, candidates] of edges) {
+      for (const candidate of candidates) {
+        if (!visited.has(candidate)) unique.add(candidate);
+      }
+    }
     // turn them back into the same shape as `edges` above
     // - an array of [k,v]
-    const mapped = unique.map((c) => [c, connections.get(c)]);
+    const mapped = [...unique].map((c) => [c, connections.get(c)]);
     // update edges to the new array and try again
     edges = mapped;
   }

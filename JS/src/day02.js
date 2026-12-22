@@ -2,39 +2,32 @@ module.exports.part1 = (input) => getDistanceWalked(input);
 
 module.exports.part2 = (input) => getLongestDistanceWalked(input);
 
-const getDistanceWalked = (input) => {
-  // Precompute the distances between each pair of waypoints.
-  const waypoints = "roygbvroygbv".split("");
-  const distancesMap = new Map();
-  for (let start = 0; start < 6; start++) {
-    for (let steps = 1; steps < 7; steps++) {
-      distancesMap.set(waypoints[start] + waypoints[start + steps], steps);
+const waypoints = "roygbvroygbv".split("");
+const distances = new Map();
+const nextWaypoints = new Map();
+
+for (let start = 0; start < 6; start++) {
+  const options = new Array(7);
+  for (let steps = 1; steps < 7; steps++) {
+    options[steps] = waypoints[start + steps];
+    if (steps > 0) {
+      distances.set(waypoints[start] + waypoints[start + steps], steps);
     }
   }
+  nextWaypoints.set(waypoints[start], options);
+}
 
-  // Walk the path and sum the distances.
+const getDistanceWalked = (input) => {
   let distance = 0;
   let current = "r";
   for (const next of input) {
-    distance += distancesMap.get(current + next);
+    distance += distances.get(current + next);
     current = next;
   }
   return distance;
 };
 
 const getLongestDistanceWalked = (input) => {
-  // Precompute the distances between each pair of waypoints.
-  // This time, for each starting waypoint, store the next waypoint for each possible number of steps (1-6).
-  const waypoints = "roygbvroygbv".split("");
-  const distancesMap = new Map();
-  for (let start = 0; start < 6; start++) {
-    distancesMap.set(
-      waypoints[start],
-      new Array(7).fill().map((_, steps) => waypoints[start + steps]),
-    );
-  }
-
-  // Tally the number of times each waypoint needs to be visited.
   const waypointTallies = new Map();
   for (const next of input) {
     waypointTallies.set(next, waypointTallies.get(next) + 1 || 1);
@@ -46,7 +39,7 @@ const getLongestDistanceWalked = (input) => {
     // Find the next waypoint yet to be visited that is furthest away from the current waypoint,
     // and add the distance to it to the total distance.
     // Then, remove that waypoint from the tally and set it as the current waypoint.
-    const options = distancesMap.get(current);
+    const options = nextWaypoints.get(current);
     for (let steps = 6; steps > 0; steps--) {
       const next = options[steps];
       if (waypointTallies.has(next)) {
