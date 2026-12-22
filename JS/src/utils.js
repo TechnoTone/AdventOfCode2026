@@ -1,9 +1,7 @@
 const { BigMath } = require("./utils.BigMath");
-const { LinearSystem } = require("./utils.LinearSystem");
 const { MinHeap } = require("./utils.MinHeap");
 
 module.exports.BigMath = BigMath;
-module.exports.LinearSystem = LinearSystem;
 module.exports.MinHeap = MinHeap;
 
 module.exports.ignoreErrors = function (fn) {
