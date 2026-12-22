@@ -1,3 +1,11 @@
+const { BigMath } = require("./utils.BigMath");
+const { LinearSystem } = require("./utils.LinearSystem");
+const { MinHeap } = require("./utils.MinHeap");
+
+module.exports.BigMath = BigMath;
+module.exports.LinearSystem = LinearSystem;
+module.exports.MinHeap = MinHeap;
+
 module.exports.ignoreErrors = function (fn) {
   return function () {
     try {
@@ -47,12 +55,21 @@ module.exports.memoize = (fn) => {
 };
 
 /**
+ * Finds all maximal cliques in an undirected graph using the Bron-Kerbosch
+ * algorithm with pivoting omitted.
  *
- * @param {*} R Current clique (or empty set)
- * @param {*} P Remaining vertices to consider
- * @param {*} X Vertices already considered
- * @param {*} graph Adjacency list representation of the graph
- * @returns
+ * Each recursive call extends the current clique `R` with a candidate from
+ * `P`, filters `P` and `X` to vertices adjacent to that candidate, and
+ * recurses. When no candidates remain in `P` or `X`, `R` is a maximal clique.
+ * The candidate is then removed from `P` and added to `X` to avoid revisiting
+ * it. Consequently, `P` and `X` are mutated by this function.
+ *
+ * @param {Set<*>} R - The vertices in the current clique.
+ * @param {Set<*>} P - The candidate vertices that may extend the clique.
+ * @param {Set<*>} X - The vertices already considered for clique extension.
+ * @param {Map<*, Set<*>>} graph - An adjacency list keyed by vertex.
+ * @returns {Set<Set<*>>} All maximal cliques found from the current state.
+ * @see {@link https://en.wikipedia.org/wiki/Bron%E2%80%93Kerbosch_algorithm}
  */
 module.exports.bronKerbosch = (R, P, X, graph) => {
   let cliques = new Set();
@@ -96,102 +113,3 @@ module.exports.combinations = (array) => {
   generate(0, []);
   return result;
 };
-
-/**
- * A binary min-heap that keeps its values ordered by a heap-key function.
- * (Used in A* algorithm.)
- */
-class MinHeap {
-  /**
-   * Creates a new min-heap.
-   *
-   * @param {(value: *) => number} hFn - Returns the heap key for a value.
-   *   Defaults to reading the value's `h` property.
-   */
-  constructor(hFn = (x) => x.h) {
-    this.values = [];
-    this.hFn = hFn;
-  }
-
-  /**
-   * The number of values in the heap.
-   *
-   * @returns {number} The heap size.
-   */
-  get length() {
-    return this.values.length;
-  }
-
-  /**
-   * Adds a value to the heap.
-   *
-   * @param {*} value - The value to add.
-   * @returns {void}
-   */
-  push(value) {
-    let index = this.values.length;
-    this.values.push(value);
-
-    while (index > 0) {
-      const parent = (index - 1) >> 1;
-      if (this.compare(this.values[parent], value) <= 0) {
-        break;
-      }
-      this.values[index] = this.values[parent];
-      index = parent;
-    }
-    this.values[index] = value;
-  }
-
-  /**
-   * Removes and returns the value with the smallest heap key.
-   *
-   * @returns {*|undefined} The smallest value, or `undefined` if the heap is empty.
-   */
-  shift() {
-    if (!this.values.length) {
-      return undefined;
-    }
-
-    const first = this.values[0];
-    const last = this.values.pop();
-    if (!this.values.length) {
-      return first;
-    }
-
-    let index = 0;
-    while (true) {
-      const left = index * 2 + 1;
-      if (left >= this.values.length) {
-        break;
-      }
-      const right = left + 1;
-      const child =
-        right < this.values.length &&
-        this.compare(this.values[right], this.values[left]) < 0
-          ? right
-          : left;
-      if (this.compare(last, this.values[child]) <= 0) {
-        break;
-      }
-      this.values[index] = this.values[child];
-      index = child;
-    }
-    this.values[index] = last;
-    return first;
-  }
-
-  /**
-   * Compares two values by their heap keys.
-   *
-   * @param {*} a - The first value.
-   * @param {*} b - The second value.
-   * @returns {number} A negative number if `a` sorts before `b`, zero if their
-   *   keys are equal, or a positive number if `a` sorts after `b`.
-   */
-  compare(a, b) {
-    return this.hFn(a) - this.hFn(b);
-  }
-}
-
-module.exports.MinHeap = MinHeap;

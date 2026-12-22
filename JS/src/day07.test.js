@@ -21,7 +21,7 @@ test("Part 1", () => {
   expect(part1(input)).toBe("10473,16877");
 });
 
-test.skip("Part 2", () => {
+test("Part 2", () => {
   const input = new Input(7).fromLines().get();
-  expect(part2(input)).toBe(0);
+  expect(part2(input)).toBe("12939,11091");
 });
