@@ -7,9 +7,6 @@ const parse = (input) => {
 
   for (const line of input) {
     const [location, instruction] = line.split(" is ");
-    // const separatorIndex = line.indexOf(" is ");
-    // const location = line.slice(0, separatorIndex);
-    // const instruction = line.slice(separatorIndex + 4);
 
     if (instruction.startsWith("at ")) {
       const [x, y] = instruction.slice(3).split(",").map(Number);
@@ -33,17 +30,15 @@ const parse = (input) => {
 const solve = ({ equations, knownValues }, target) => {
   propagateKnownValues(equations, knownValues);
 
-  if (knownValues.has(target)) {
-    return knownValues.get(target).join(",");
-  }
-
-  return solveRemainingEquations(equations, knownValues, target).join(",");
+  return knownValues.has(target)
+    ? knownValues.get(target).join(",")
+    : solveRemainingEquations(equations, knownValues, target).join(",");
 };
 
 const propagateKnownValues = (equations, knownValues) => {
-  let changed = true;
+  let changed;
 
-  while (changed) {
+  do {
     changed = false;
 
     for (const equation of equations) {
@@ -55,7 +50,6 @@ const propagateKnownValues = (equations, knownValues) => {
       const unknownVariables = variables.filter((v) => !knownValues.has(v));
       if (unknownVariables.length !== 1) continue;
 
-      const unknownVariable = unknownVariables[0];
       let value;
 
       if (equation[0] === "from") {
@@ -84,10 +78,10 @@ const propagateKnownValues = (equations, knownValues) => {
         }
       }
 
-      knownValues.set(unknownVariable, value);
+      knownValues.set(unknownVariables[0], value);
       changed = true;
     }
-  }
+  } while (changed);
 };
 
 const solveRemainingEquations = (equations, knownValues, target) => {
@@ -98,7 +92,7 @@ const solveRemainingEquations = (equations, knownValues, target) => {
     if (equation[0] === "at") continue;
 
     const variables =
-      equation[0] === "from" ? [equation[1], equation[2]] : equation.slice(1);
+      equation[0] === "from" ? equation.slice(1, 3) : equation.slice(1);
 
     for (const variable of variables) {
       if (!knownValues.has(variable) && !variableIndexes.has(variable)) {
@@ -109,10 +103,6 @@ const solveRemainingEquations = (equations, knownValues, target) => {
   }
 
   const targetIndex = variableIndexes.get(target);
-  if (targetIndex === undefined) {
-    throw new Error("Unknown location: " + target);
-  }
-
   const rows = [];
 
   for (const equation of equations) {
@@ -192,6 +182,16 @@ const addKnownTerm = (rightHandSide, knownValues, variable, coefficient) => {
   rightHandSide[1] += coefficient * y;
 };
 
+/**
+ * Reduces the sparse system in `rows` to reduced row-echelon form.
+ *
+ * Each row stores only its nonzero coefficients in a map keyed by variable
+ * index, and has a two-element right-hand side for the x and y coordinates.
+ * The function scans columns left to right, swaps in a row with a coefficient
+ * in the current column, normalizes that pivot row, and eliminates the pivot
+ * column from every other row. The returned array lists the pivot columns in
+ * row order; the rows themselves are reordered and updated in place.
+ */
 const reduceToRref = (rows, variableCount) => {
   const pivotColumns = [];
   let pivotRowIndex = 0;
